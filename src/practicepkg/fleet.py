@@ -1,10 +1,8 @@
-from pydantic import BaseModel, Field, EmailStr
+from pydantic import BaseModel, Field, EmailStr, PrivateAttr
 from typing import Annotated, NamedTuple, Literal
 from abc import ABC, abstractmethod
 from datetime import date
 from decimal import Decimal
-from collections.abc import Iterable
-from datetime import date
 
 
 class Engine(BaseModel):
@@ -17,41 +15,68 @@ class Vehicle(BaseModel, ABC):
     make: str
     model: str
     year: Annotated[int, Field(ge=1970, le=date.today().year)]
-    mileage: Annotated[Decimal, Field(ge=0)]
+    _mileage: Decimal = PrivateAttr(default=Decimal(0))
     engine: Engine
-    is_available: bool = True
+    _is_available: bool = PrivateAttr(default=True)
 
-    @abstractmethod
+    def __init__(self, mileage=0, is_available=True, **data):
+        super().__init__(**data)
+        if mileage < 0:
+            raise ValueError("Mileage must be positive")
+        if not isinstance(is_available, bool):
+            raise ValueError("is_available must be True or False")
+        self._mileage = mileage
+        self._is_available = is_available
+
     def calc_rental_cost(self, duration: int):
         "calculate rental cost given the duration in days"
+        if duration < 1 or not isinstance(duration, int):
+            raise ValueError("Duration must be at least 1")
+        return self._calculator(duration)
+
+    @abstractmethod
+    def _calculator(self, duration):
+        "actual clac block"
 
     def add_trip_distance(self, distance: Decimal):
-        self.mileage += distance
+        if distance < 0:
+            raise ValueError("Distance can't be negative")
+        self._mileage += distance
 
     def availability(self):
         "evaluate availabilty"
-        self.is_available = not self.is_available
+        self._is_available = not self._is_available
+
+    @property
+    def mileage(self):
+        return self._mileage
+
+    @property
+    def is_available(self):
+        return self._is_available
 
     def __str__(self):
         return f" {type(self).__name__} {self.make.title()} {self.model.upper()} with {self.engine.hp} {self.engine.fuel} engine Mileage={self.mileage:.2f} km"
 
 
 class Car(Vehicle):
-    def calc_rental_cost(self, duration: int):
+    seats: int = 4
+
+    def _calculator(self, duration: int = 1):
         return car_rent(duration)
 
 
 class Motorcycle(Vehicle):
     with_helmet: bool = False
 
-    def calc_rental_cost(self, duration: int):
+    def _calculator(self, duration: int = 1):
         return motorcycle_rent(self, duration=duration)
 
 
 class Truck(Vehicle):
-    tonnage: Decimal
+    tonnage: Decimal = 0
 
-    def calc_rental_cost(self, duration: int):
+    def _calculator(self, duration: int = 1):
         return truck_rent(self, duration)
 
 
@@ -60,7 +85,8 @@ def car_rent(
     cost_per_day=25000,
 ) -> int | Decimal:
     "₦25,000 per day."
-
+    if cost_per_day < 0:
+        raise ValueError("Cost must be a positive number")
     return cost_per_day * duration
 
 
@@ -71,32 +97,50 @@ def motorcycle_rent(
     helmet_cost=2000,
 ) -> int | Decimal:
     "₦8,000 per day, plus a ₦2,000 flat fee if a helmet is included."
-    if isinstance(veh, Motorcycle) and isinstance(duration, int):
-        if veh.with_helmet:
-            return helmet_cost + (cost_per_day * duration)
-        return cost_per_day * duration
+    if cost_per_day < 0 or helmet_cost < 0:
+        raise ValueError("Cost must be a positive number")
+    return (cost_per_day * duration) + (helmet_cost if veh.with_helmet else 0)
 
 
 def truck_rent(
     veh: Truck, duration: int, cost_per_day=60000, tonnage_cost_per_day=5000
 ) -> int | Decimal:
     "₦60,000 per day, plus ₦5,000 per tonne of capacity per day."
-    if isinstance(veh, Truck) and isinstance(duration, int):
-        return (cost_per_day * duration) + (
-            tonnage_cost_per_day * duration * veh.tonnage
-        )
+    if cost_per_day < 0 or tonnage_cost_per_day < 0:
+        raise ValueError("Cost must be a positive number")
+    return (cost_per_day * duration) + (tonnage_cost_per_day * duration * veh.tonnage)
 
 
 class Customer(BaseModel):
     name: str
     email: EmailStr
-    wallet_balance: Decimal
+    _wallet_balance: Decimal = PrivateAttr(default=Decimal(0))
 
-    def pay(self, amt):
+    def __init__(self, wallet_balance=0, **data):
+        super().__init__(**data)
+        if wallet_balance < 0:
+            raise ValueError("Balance must be positive")
+        self._wallet_balance = wallet_balance
+
+    @property
+    def wallet_balance(self):
+        return self._wallet_balance
+
+    def pay(self, amt: Decimal):
         "make payment"
+        if amt <= 0:
+            raise ValueError("Payments must be greater than 0")
+        diff = self._wallet_balance - amt
+        if diff >= 0:
+            self._wallet_balance -= amt
+        else:
+            raise ValueError("Insufficient funds")
 
-    def deposit(self, amt):
+    def deposit(self, amt: Annotated[Decimal, Field(gt=0)]):
         "fund wallet"
+        if amt <= 0:
+            raise ValueError("Amount to deposit must be positive")
+        self._wallet_balance += amt
 
 
 class RentalRecord(NamedTuple):
@@ -108,10 +152,11 @@ class RentalRecord(NamedTuple):
 
 
 class BonnyWheels(BaseModel):
-    fleet: list[Vehicle] | None
-    customers: list[Customer] | None
+    fleet: list[Vehicle] = Field(default_factory=list)
+    customers: list[Customer] = Field(default_factory=list)
+    records: list[RentalRecord] = Field(default_factory=list)
 
-    def add_vehicle(self, veh: Vehicle):
+    def add_vehicle(self, veh: Vehicle) -> None:
         "add vehicle to the fleet"
         if isinstance(veh, Vehicle):
             self.fleet.append(veh)
@@ -120,17 +165,23 @@ class BonnyWheels(BaseModel):
         avail_veh = [veh for veh in self.fleet if veh.is_available]
         return avail_veh
 
-    def rent_vehicle(self, veh: Vehicle, duration: int, customer: Customer):
-        """"""
-        if veh in self.list_available_vehicles():
-            veh.availability()
-            transaction = RentalRecord(
-                customer, veh, duration, veh.calc_rental_cost(duration)
-            )
-            print(f"{customer.name} rented the {veh.model} for {duration} duration")
-            return transaction
-        raise Exception("Car already rented")
+    def rent_vehicle(
+        self, veh: Vehicle, duration: int, customer: Customer
+    ) -> RentalRecord:
+        """rent a vehicle"""
+        if veh not in self.list_available_vehicles():
+            raise Exception("Vehicle already rented")
 
-    def return_vehicle(self, veh: Vehicle):
-        if not veh.is_available:
-            veh.availability()
+        cost = veh.calc_rental_cost(duration)
+        customer.pay(cost)
+        transaction = RentalRecord(customer, veh, duration, cost)
+        veh.availability()
+        self.records.append(transaction)
+        print(f"{customer.name} rented the {veh.model} for {duration} days")
+        return transaction
+
+    def return_vehicle(self, veh: Vehicle, trip_dist: Decimal) -> None:
+        if veh.is_available:
+            raise ValueError("Vehicle was not out for rent")
+        veh.add_trip_distance(trip_dist)
+        veh.availability()
