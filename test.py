@@ -1,4 +1,15 @@
-from src.practicepkg import Car, Truck, Motorcycle, Engine, Customer, BonnyWheels
+from src.practicepkg import (
+    Car,
+    Truck,
+    Motorcycle,
+    Engine,
+    Customer,
+    BonnyWheels,
+    NegativeValueError,
+    InsufficientFundsError,
+    UnavailableError,
+    DurationError,
+)
 import pytest
 
 
@@ -18,8 +29,6 @@ def company_data():
         is_available=True,
     )
 
-    # glc300.mileage = 95000
-
     okada = Motorcycle(
         regno="APC123GO",
         make="Suzuki",
@@ -30,7 +39,6 @@ def company_data():
         with_helmet=True,
         mileage=2500,
     )
-    # okada.mileage = 50000
 
     coaster = Truck(
         regno="APC123GO",
@@ -43,11 +51,8 @@ def company_data():
         mileage=280000,
     )
 
-    # coaster.mileage = 680000
-
     # Customers
     ada = Customer(name="Ada", email="adaowerri@email.com", wallet_balance=100000)
-
     chima = Customer(name="Chima", email="chima@email.com", wallet_balance=50000)
 
     # Company
@@ -68,7 +73,7 @@ def test_successful_rent(company_data):
 
 
 def test_failed_rent(company_data):
-    with pytest.raises(Exception) as exception_info:
+    with pytest.raises(UnavailableError) as exception_info:
         company, car, customer = company_data
         company.rent_vehicle(veh=car[0], duration=3, customer=customer)
 
@@ -78,7 +83,7 @@ def test_failed_rent(company_data):
 
 
 def test_fail_wallet(company_data):
-    with pytest.raises(ValueError) as exception_info:
+    with pytest.raises(InsufficientFundsError) as exception_info:
         company, car, customer = company_data
         company.rent_vehicle(veh=car[-1], duration=3, customer=customer)
 
@@ -103,16 +108,17 @@ def test_deposit_success(company_data):
 
 
 def test_deposit_fail(company_data):
-    with pytest.raises(ValueError) as exception_info:
-        chima = Customer(name="Chima", email="chima@email.com", wallet_balance=-50000)
+    with pytest.raises(NegativeValueError) as exception_info:
+        chima = Customer(name="Chima", email="chima@email.com", wallet_balance=50000)
 
         chima.deposit(-16000)
 
-    assert "positive" in str(exception_info.value)
+    assert "NOT" in str(exception_info.value)
 
 
-def test_decimal():
-    from decimal import Decimal
+def test_duration_fail(company_data):
+    with pytest.raises(DurationError) as exception_info:
+        company, car, customer = company_data
+        company.rent_vehicle(veh=car[0], duration=-30, customer=customer)
 
-    num = "2.5"
-    assert Decimal(str(num)) == 2.5
+    assert "at least 1" in str(exception_info.value)
