@@ -11,6 +11,7 @@ from src.practicepkg import (
     DurationError,
 )
 import pytest
+from decimal import Decimal
 
 
 @pytest.fixture()
@@ -122,3 +123,11 @@ def test_duration_fail(company_data):
         company.rent_vehicle(veh=car[0], duration=-30, customer=customer)
 
     assert "at least 1" in str(exception_info.value)
+
+
+def test_decimal():
+    a = Decimal(2.5)
+    b = Decimal(5)
+    c = Decimal(15)
+
+    assert a + c - b == 12.5

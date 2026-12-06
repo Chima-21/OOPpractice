@@ -17,6 +17,10 @@ from .mart import (
     PerishableProduct,
     QuantityError,
     ExpiredError,
+    Cart,
+    promo_fixed,
+    promo_percent,
+    CartItem,
 )
 
 __all__ = [
@@ -38,4 +42,8 @@ __all__ = [
     "PerishableProduct",
     "QuantityError",
     "ExpiredError",
+    "Cart",
+    "promo_fixed",
+    "promo_percent",
+    "CartItem",
 ]

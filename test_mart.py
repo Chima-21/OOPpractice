@@ -2,12 +2,17 @@ from src.practicepkg import (
     PhysicalProduct,
     DigitalProduct,
     PerishableProduct,
-    Customer,
+    Cart,
     ExpiredError,
     QuantityError,
+    promo_percent,
+    promo_fixed,
+    CartItem,
+    NegativeValueError,
 )
 import pytest
 from datetime import date
+from decimal import Decimal
 
 
 @pytest.fixture
@@ -23,7 +28,7 @@ def product_data():
         stock=23,
         expiry_date=date(2027, 10, 5),
     )
-    eafc28 = DigitalProduct(name="fc28", price=11000)
+    eafc28 = DigitalProduct(name="fc28", price=110000)
 
     return playstation, banana, eafc28
 
@@ -35,7 +40,7 @@ def test_stock(product_data):
 
 
 def test_stock_fail():
-    with pytest.raises(QuantityError) as exception_info:
+    with pytest.raises(NegativeValueError) as exception_info:
         PhysicalProduct(
             name="ps6", weight=10, shipping_cost_per_kg=50, price=-750000, stock=63
         )
@@ -71,3 +76,16 @@ def test_reserve(product_data):
         fruit.reserve(77)
 
     assert "Insufficient stock" in str(exception_info.value)
+
+
+def test_cart_total_cost(product_data):
+    ps, fruit, videogame = product_data
+    items = [
+        CartItem(ps, 10),
+        CartItem(fruit, 50),
+        CartItem(videogame, 30),
+    ]
+
+    cart = Cart(items=items, promotion=promo_percent)
+
+    assert round(cart.total_cost(), 1) == 9884647.5

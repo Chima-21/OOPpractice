@@ -14,6 +14,7 @@ class Engine(BaseModel):
 class NegativeValueError(Exception):
     def __init__(self, name: str, value: Decimal) -> None:
         super().__init__(f"{name.title()} must be positive NOT {value}")
+        self.message = f"{name.title()} must be positive NOT {value}"
 
 
 class DurationError(Exception):

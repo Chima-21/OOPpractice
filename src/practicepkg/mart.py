@@ -1,9 +1,10 @@
 from practicepkg.fleet import NegativeValueError, InsufficientFundsError, Customer
-from pydantic import BaseModel, Field, EmailStr, PrivateAttr
+from pydantic import BaseModel, Field, PrivateAttr
 from typing import Annotated, NamedTuple, Literal
 from abc import ABC, abstractmethod
 from datetime import date
 from decimal import Decimal
+from collections.abc import Callable
 
 # from datetime import date
 
@@ -30,7 +31,7 @@ class Product(BaseModel, ABC):
     # set price @ product initialization
     def __init__(self, price: Decimal, **data):
         if price <= 0 and not isinstance(price, Decimal):
-            raise QuantityError("Price must be positive")
+            raise NegativeValueError(name="Price", value=price)
         super().__init__(**data)
         self._price = price
 
@@ -50,8 +51,8 @@ class PhysicalProduct(Product):
 
     # set stock @ product initialization
     def __init__(self, stock: int, **data):
-        if stock < 0 and not isinstance(stock, int):
-            raise QuantityError("Quantity must be positive")
+        if stock < 0:
+            raise NegativeValueError(name="Quantity", value=stock)
         super().__init__(**data)
         self._stock = stock
 
@@ -78,7 +79,7 @@ class PhysicalProduct(Product):
 
 
 class DigitalProduct(Product):
-    def cost_shipping(self) -> Decimal:
+    def cost_shipping(self, qty: int = 0) -> Decimal:
         return 0
 
 
@@ -96,3 +97,54 @@ class PerishableProduct(PhysicalProduct):
 class CartItem(NamedTuple):
     product: Product
     quantity: int
+
+
+class Cart(BaseModel):
+    items: list[CartItem]
+    promotion: Callable[[Product], Decimal] | None = None
+
+    def items_cost(self) -> Decimal:
+        cost = sum(
+            [lineitem.product.price * lineitem.quantity for lineitem in self.items]
+        )
+        return cost
+
+    def shipping_cost(self) -> Decimal:
+        cost = sum(
+            [
+                lineitem.product.cost_shipping(lineitem.quantity)
+                for lineitem in self.items
+            ]
+        )
+        return cost
+
+    def calc_discount(self) -> Decimal:
+        if self.promotion is None:
+            return 0
+        return self.promotion(self)
+
+    def total_cost(self) -> Decimal:
+        return self.shipping_cost() + self.items_cost() - self.calc_discount()
+
+
+def promo_percent(cart: Cart) -> Decimal:
+    "PercentageDiscount: for example 10% off the subtotal."
+    if not isinstance(cart, Cart):
+        raise TypeError("Incorrect input MUST be a Cart")
+    return Decimal(0.1) * cart.items_cost()
+
+
+def promo_fixed(cart: Cart) -> Decimal:
+    "FixedDiscount: ₦2,000 off, but only when the subtotal is at least ₦10,000."
+    if not isinstance(cart, Cart):
+        raise TypeError("Incorrect input MUST be a Cart")
+    if cart.items_cost() < 10000:
+        return Decimal(0)
+    return Decimal(2000)
+
+
+class Order(BaseModel):
+    cart: Cart
+    _status: Literal["pending", "paid", "shipped", "delivered"]
+
+    def update_status(): ...
