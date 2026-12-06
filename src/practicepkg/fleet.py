@@ -13,7 +13,7 @@ class Engine(BaseModel):
 # Custom Errors
 class NegativeValueError(Exception):
     def __init__(self, name: str, value: Decimal) -> None:
-        super().__init__(f"{name} must be positive NOT {value}")
+        super().__init__(f"{name.title()} must be positive NOT {value}")
 
 
 class DurationError(Exception):
@@ -26,12 +26,8 @@ class DurationError(Exception):
 
 
 class InsufficientFundsError(Exception):
-    def __init__(self, message: str) -> None:
-        super().__init__(message)
-        self.message = message
-
-    def __str__(self):
-        return self.message
+    def __init__(self, balance: str, amt: Decimal) -> None:
+        super().__init__(f"Insufficient balance ({balance}) must be positive NOT {amt}")
 
 
 class UnavailableError(Exception):
@@ -57,7 +53,7 @@ class Vehicle(BaseModel, ABC):
         if mileage < 0:
             raise NegativeValueError(name="Mileage", value=mileage)
         if not isinstance(is_available, bool):
-            raise ValueError("is_available must be True or False")
+            raise TypeError("is_available must be True or False")
         self._mileage = mileage
         self._is_available = is_available
 
@@ -167,7 +163,7 @@ class Customer(BaseModel):
         if diff >= 0:
             self._wallet_balance -= amt
         else:
-            raise InsufficientFundsError("Insufficient funds")
+            raise InsufficientFundsError(balance=self._wallet_balance, amt=amt)
 
     def deposit(self, amt: Annotated[Decimal, Field(gt=0)]):
         "fund wallet"
