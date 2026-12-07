@@ -97,15 +97,15 @@ def test_successful_return(company_data):
 
     company.return_vehicle(veh=rec.vehicle, trip_dist=240.8)
 
-    assert rec.vehicle.mileage == 2740.8
+    assert rec.vehicle.mileage == Decimal(str('2740.8'))
 
 
 def test_deposit_success(company_data):
     chima = Customer(name="Chima", email="chima@email.com", wallet_balance=50000)
 
-    chima.deposit(16000)
+    chima.deposit(16000.8)
 
-    assert chima.wallet_balance == 66000
+    assert chima.wallet_balance == Decimal(str('66000.8'))
 
 
 def test_deposit_fail(company_data):
@@ -125,9 +125,3 @@ def test_duration_fail(company_data):
     assert "at least 1" in str(exception_info.value)
 
 
-def test_decimal():
-    a = Decimal(2.5)
-    b = Decimal(5)
-    c = Decimal(15)
-
-    assert a + c - b == 12.5

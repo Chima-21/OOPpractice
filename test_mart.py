@@ -50,9 +50,9 @@ def test_stock_fail():
 
 def test_shipping_cost(product_data):
     ps, fruit, videogame = product_data
-    assert ps.cost_shipping(5) == 2500
-    assert fruit.cost_shipping(10) == (15.3 * 1.5 * 10) + 1000
-    assert videogame.cost_shipping() == 0
+    assert ps.cost_shipping(5) == Decimal(str('2500'))
+    assert fruit.cost_shipping(10) == Decimal(str(f'{(15.3 * 1.5 * 10) + 1000}'))
+    assert videogame.cost_shipping() == Decimal(str('0'))
 
 
 def test_expiry():
@@ -88,4 +88,4 @@ def test_cart_total_cost(product_data):
 
     cart = Cart(items=items, promotion=promo_percent)
 
-    assert round(cart.total_cost(), 1) == 9884647.5
+    assert cart.total_cost() == Decimal(str(9884647.5))

@@ -33,7 +33,7 @@ class Product(BaseModel, ABC):
         if price <= 0 and not isinstance(price, Decimal):
             raise NegativeValueError(name="Price", value=price)
         super().__init__(**data)
-        self._price = price
+        self._price = Decimal(str(price))
 
     @property
     def price(self) -> Decimal:
@@ -75,7 +75,7 @@ class PhysicalProduct(Product):
     def cost_shipping(self, qty: int) -> Decimal:
         if qty <= 0 and not isinstance(qty, int):
             raise QuantityError(f"Quantity must be at least 1 ({qty})")
-        return self.weight * self.shipping_cost_per_kg * qty
+        return Decimal(str(self.weight)) * Decimal(str(self.shipping_cost_per_kg)) * qty
 
 
 class DigitalProduct(Product):
@@ -91,7 +91,7 @@ class PerishableProduct(PhysicalProduct):
         if self.expiry_date < date.today():
             raise ExpiredError(f"Product {self.name} has expired")
         ship_cost = super().cost_shipping(qty)
-        return ship_cost + self.cold_fee
+        return ship_cost + Decimal(str(self.cold_fee))
 
 
 class CartItem(NamedTuple):
@@ -131,7 +131,7 @@ def promo_percent(cart: Cart) -> Decimal:
     "PercentageDiscount: for example 10% off the subtotal."
     if not isinstance(cart, Cart):
         raise TypeError("Incorrect input MUST be a Cart")
-    return Decimal(0.1) * cart.items_cost()
+    return Decimal('0.1') * cart.items_cost()
 
 
 def promo_fixed(cart: Cart) -> Decimal:
@@ -139,8 +139,8 @@ def promo_fixed(cart: Cart) -> Decimal:
     if not isinstance(cart, Cart):
         raise TypeError("Incorrect input MUST be a Cart")
     if cart.items_cost() < 10000:
-        return Decimal(0)
-    return Decimal(2000)
+        return Decimal('0')
+    return Decimal('2000')
 
 
 class Order(BaseModel):

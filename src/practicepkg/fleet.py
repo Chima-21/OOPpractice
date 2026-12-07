@@ -55,7 +55,7 @@ class Vehicle(BaseModel, ABC):
             raise NegativeValueError(name="Mileage", value=mileage)
         if not isinstance(is_available, bool):
             raise TypeError("is_available must be True or False")
-        self._mileage = mileage
+        self._mileage = Decimal(str(mileage))
         self._is_available = is_available
 
     def calc_rental_cost(self, duration: int):
@@ -71,7 +71,7 @@ class Vehicle(BaseModel, ABC):
     def add_trip_distance(self, distance: Decimal):
         if distance < 0:
             raise NegativeValueError(name="Distance", value=distance)
-        self._mileage += distance
+        self._mileage += Decimal(str(distance))
 
     def availability(self):
         "evaluate availabilty"
@@ -117,7 +117,7 @@ def car_rent(
     "₦25,000 per day."
     if cost_per_day < 0:
         raise NegativeValueError(cost_per_day)
-    return cost_per_day * duration
+    return Decimal(str(cost_per_day)) * duration
 
 
 def motorcycle_rent(
@@ -129,7 +129,7 @@ def motorcycle_rent(
     "₦8,000 per day, plus a ₦2,000 flat fee if a helmet is included."
     if cost_per_day < 0 or helmet_cost < 0:
         raise NegativeValueError(name="Cost", value=cost_per_day)
-    return (cost_per_day * duration) + (helmet_cost if veh.with_helmet else 0)
+    return (Decimal(str(cost_per_day)) * duration) + (Decimal(str(helmet_cost)) if veh.with_helmet else 0)
 
 
 def truck_rent(
@@ -138,7 +138,7 @@ def truck_rent(
     "₦60,000 per day, plus ₦5,000 per tonne of capacity per day."
     if cost_per_day < 0 or tonnage_cost_per_day < 0:
         raise NegativeValueError(name="Cost", value=cost_per_day)
-    return (cost_per_day * duration) + (tonnage_cost_per_day * duration * veh.tonnage)
+    return (Decimal(str(cost_per_day)) * duration) + (Decimal(str(tonnage_cost_per_day)) * duration * Decimal(str(veh.tonnage)))
 
 
 class Customer(BaseModel):
@@ -150,7 +150,7 @@ class Customer(BaseModel):
         super().__init__(**data)
         if wallet_balance < 0:
             raise NegativeValueError(name="balance", value=wallet_balance)
-        self._wallet_balance = wallet_balance
+        self._wallet_balance = Decimal(str(wallet_balance))
 
     @property
     def wallet_balance(self):
@@ -158,6 +158,7 @@ class Customer(BaseModel):
 
     def pay(self, amt: Decimal):
         "make payment"
+        amt = Decimal(str(amt))
         if amt <= 0:
             raise NegativeValueError(name="Amount", value=amt)
         diff = self._wallet_balance - amt
@@ -168,6 +169,7 @@ class Customer(BaseModel):
 
     def deposit(self, amt: Annotated[Decimal, Field(gt=0)]):
         "fund wallet"
+        amt = Decimal(str(amt))
         if amt <= 0:
             raise NegativeValueError(name="Amount", value=amt)
         self._wallet_balance += amt
