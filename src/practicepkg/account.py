@@ -3,27 +3,45 @@ from dataclasses import dataclass
 # from collections.abc import Callable
 from pydantic import BaseModel, Field
 from typing import Literal, Optional, Callable, Annotated
+from decimal import Decimal
 
-# @dataclass
-# class Account:
-#     name: str
-#     balance: float
+class NGN:
+    def __init__(self, value:int):
+        self.value=value
 
-#     def withdraw(self, amt: int | float):
-#         if isinstance(amt, float | int):
-#             bal = self.balance - amt
-#             if bal < 0:
-#                 raise ValueError("Insufficient funds")
-#             else:
-#                 self.balance = bal
+    @classmethod
+    def from_kobo(cls, value: int):
+        if not isinstance(value, int) or value < 0:
+            raise TypeError('Value must be a positive integer')
+        return cls(value=value)
+    
+    @classmethod
+    def from_naira(cls, value: int | float):
+        if not isinstance(value, int|float) or value < 0:
+            raise TypeError('Value must be a positive number')
+        return cls(value=Decimal(str(value))*100)
 
-#     def deposit(self, amt: float | int):
-#         if isinstance(amt, float | int):
-#             self.balance += amt
-#             return self.balance
+    def __add__(self, other):
+        if not isinstance(other, NGN):
+            raise NotImplementedError('must be a NGN object')
+        return NGN(self.value + other.value)
+    
+    def __sub__(self, other):
+        if not isinstance(other, NGN):
+            raise NotImplementedError('must be a NGN object')
+        
+        if self.value - other.value < 0:
+            raise NotImplementedError('cannot have in negative currency')
+        
+        return NGN(self.value - other.value)
+    
+    
+    def __str__(self):
+        return f"₦{self.value//100}.{self.value%100:.0f}"
 
-#     def __str__(self):
-#         return f"Customer {self.name.title()} balance is {self.balance:,.2f}"
+
+
+
 
 
 # @dataclass

@@ -8,7 +8,7 @@ from src.practicepkg import (
     NegativeValueError,
     InsufficientFundsError,
     UnavailableError,
-    DurationError,
+    DurationError, NGN
 )
 import pytest
 from decimal import Decimal

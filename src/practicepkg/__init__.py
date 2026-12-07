@@ -1,4 +1,4 @@
-from .account import Account, withdraw, deposit
+from .account import Account, withdraw, deposit, NGN
 from .fleet import (
     Car,
     Truck,
@@ -45,5 +45,6 @@ __all__ = [
     "Cart",
     "promo_fixed",
     "promo_percent",
-    "CartItem",
+    "CartItem", 
+    "NGN"
 ]
